@@ -1,0 +1,19 @@
+# Java and Maven
+backend/target/
+
+# Node.js and Vite
+frontend/node_modules/
+frontend/dist/
+
+# Local environment variables
+.neon
+.env
+.env.*
+!.env.example
+
+# Editors and operating systems
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
