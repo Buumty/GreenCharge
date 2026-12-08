@@ -17,6 +17,9 @@ import java.util.UUID;
 @Service
 public class ReservationService {
 
+    private static final Instant POSTGRES_TIMESTAMP_MIN = Instant.parse("-4713-11-24T00:00:00Z");
+    private static final Instant POSTGRES_TIMESTAMP_LIMIT = Instant.parse("+294277-01-01T00:00:00Z");
+
     private final ChargerRepository chargerRepository;
     private final ReservationRepository reservationRepository;
     private final Clock clock;
@@ -39,10 +42,11 @@ public class ReservationService {
         Instant now = clock.instant();
         Instant startAt = request.startAt();
         if (startAt.isBefore(now)) {
-            throw new IllegalArgumentException("startAt must not be in the past.");
+            throw new InvalidInputException("startAt must not be in the past.");
         }
 
         Instant endAt = startAt.plus(Duration.ofHours(request.durationHours()));
+        validateTimestamp(endAt, "endAt");
         if (reservationRepository.existsByCharger_IdAndStartAtLessThanAndEndAtGreaterThan(chargerId, endAt, startAt)) {
             throw new ReservationConflictException();
         }
@@ -71,8 +75,10 @@ public class ReservationService {
     @Transactional(readOnly = true)
     public List<OccupiedSlot> getChargerAvailability(Long chargerId, Instant rangeStart, Instant rangeEnd) {
         validatePositiveId(chargerId, "chargerId");
-        if (rangeStart == null || rangeEnd == null || !rangeStart.isBefore(rangeEnd)) {
-            throw new IllegalArgumentException("rangeStart and rangeEnd are required, with rangeStart before rangeEnd.");
+        validateTimestamp(rangeStart, "rangeStart");
+        validateTimestamp(rangeEnd, "rangeEnd");
+        if (!rangeStart.isBefore(rangeEnd)) {
+            throw new InvalidInputException("rangeStart must be before rangeEnd.");
         }
         if (!chargerRepository.existsById(chargerId)) {
             throw new ChargerNotFoundException(chargerId);
@@ -85,31 +91,37 @@ public class ReservationService {
 
     private static void validateRequest(CreateReservationRequest request) {
         if (request == null) {
-            throw new IllegalArgumentException("Reservation request is required.");
+            throw new InvalidInputException("Reservation request is required.");
         }
         validatePositiveId(request.chargerId(), "chargerId");
-        Instant startAt = request.startAt();
-        if (startAt == null) {
-            throw new IllegalArgumentException("startAt is required.");
-        }
-        if (!startAt.equals(startAt.truncatedTo(ChronoUnit.MICROS))) {
-            throw new IllegalArgumentException("startAt must have at most microsecond precision.");
-        }
+        validateTimestamp(request.startAt(), "startAt");
         Integer hours = request.durationHours();
         if (hours == null || hours < 1 || hours > 6) {
-            throw new IllegalArgumentException("durationHours must be between 1 and 6.");
+            throw new InvalidInputException("durationHours must be between 1 and 6.");
+        }
+    }
+
+    private static void validateTimestamp(Instant timestamp, String field) {
+        if (timestamp == null) {
+            throw new InvalidInputException(field + " is required.");
+        }
+        if (timestamp.isBefore(POSTGRES_TIMESTAMP_MIN) || !timestamp.isBefore(POSTGRES_TIMESTAMP_LIMIT)) {
+            throw new InvalidInputException(field + " is outside the PostgreSQL timestamp range.");
+        }
+        if (!timestamp.equals(timestamp.truncatedTo(ChronoUnit.MICROS))) {
+            throw new InvalidInputException(field + " must have at most microsecond precision.");
         }
     }
 
     private static void validateUserId(UUID userId) {
         if (userId == null) {
-            throw new IllegalArgumentException("userId is required.");
+            throw new InvalidInputException("userId is required.");
         }
     }
 
     private static void validatePositiveId(Long id, String field) {
         if (id == null || id <= 0) {
-            throw new IllegalArgumentException(field + " must be a positive ID.");
+            throw new InvalidInputException(field + " must be a positive ID.");
         }
     }
 
@@ -118,5 +130,12 @@ public class ReservationService {
         Instant endAt = reservation.getEndAt();
         int hours = Math.toIntExact(Duration.between(startAt, endAt).toHours());
         return new ReservationResponse(reservation.getId(), reservation.getCharger().getId(), startAt, endAt, hours);
+    }
+
+    static final class InvalidInputException extends IllegalArgumentException {
+
+        InvalidInputException(String message) {
+            super(message);
+        }
     }
 }

@@ -109,7 +109,13 @@ class ReservationServiceTest {
                 arguments(USER_ID, new CreateReservationRequest(CHARGER_ID, START, -1)),
                 arguments(USER_ID, new CreateReservationRequest(CHARGER_ID, START, 0)),
                 arguments(USER_ID, new CreateReservationRequest(CHARGER_ID, START, 7)),
-                arguments(USER_ID, new CreateReservationRequest(CHARGER_ID, START.plusNanos(1), 2)));
+                arguments(USER_ID, new CreateReservationRequest(CHARGER_ID, START.plusNanos(1), 2)),
+                arguments(USER_ID, new CreateReservationRequest(CHARGER_ID, Instant.MIN, 1)),
+                arguments(USER_ID, new CreateReservationRequest(CHARGER_ID, Instant.MAX, 1)),
+                arguments(USER_ID, new CreateReservationRequest(CHARGER_ID,
+                        Instant.parse("-4713-11-23T23:59:59.999999Z"), 1)),
+                arguments(USER_ID, new CreateReservationRequest(CHARGER_ID,
+                        Instant.parse("+294277-01-01T00:00:00Z"), 1)));
     }
 
     @Test
@@ -169,6 +175,16 @@ class ReservationServiceTest {
                 .isThrownBy(() -> service.createReservation(USER_ID, REQUEST));
         verify(reservationRepository).existsByCharger_IdAndStartAtLessThanAndEndAtGreaterThan(CHARGER_ID, END, START);
         verifyNoMoreInteractions(reservationRepository);
+    }
+
+    @Test
+    void rejectsEndBeyondPostgresRangeBeforeCheckingForConflicts() {
+        when(chargerRepository.findByIdForUpdate(CHARGER_ID)).thenReturn(Optional.of(charger));
+        var request = new CreateReservationRequest(CHARGER_ID, Instant.parse("+294276-12-31T23:00:00Z"), 1);
+
+        assertThatIllegalArgumentException().isThrownBy(() -> service.createReservation(USER_ID, request))
+                .withMessageContaining("endAt");
+        verifyNoInteractions(reservationRepository);
     }
 
     @Test
@@ -297,7 +313,21 @@ class ReservationServiceTest {
     private static Stream<Arguments> invalidAvailabilityRequests() {
         return Stream.of(arguments(null, START, END), arguments(0L, START, END), arguments(-1L, START, END),
                 arguments(CHARGER_ID, null, END), arguments(CHARGER_ID, START, null),
-                arguments(CHARGER_ID, END, START), arguments(CHARGER_ID, START, START));
+                arguments(CHARGER_ID, END, START), arguments(CHARGER_ID, START, START),
+                arguments(CHARGER_ID, START.plusNanos(1), END),
+                arguments(CHARGER_ID, START, END.plusNanos(1)),
+                arguments(CHARGER_ID, Instant.MIN, END), arguments(CHARGER_ID, START, Instant.MAX));
+    }
+
+    @Test
+    void acceptsFinitePostgresBoundsAtMicrosecondPrecision() {
+        Instant first = Instant.parse("-4713-11-24T00:00:00Z");
+        Instant last = Instant.parse("+294276-12-31T23:59:59.999999Z");
+        when(chargerRepository.existsById(CHARGER_ID)).thenReturn(true);
+        when(reservationRepository.findOverlappingByChargerId(CHARGER_ID, first, last)).thenReturn(List.of());
+
+        assertThat(service.getChargerAvailability(CHARGER_ID, first, last)).isEmpty();
+        verify(reservationRepository).findOverlappingByChargerId(CHARGER_ID, first, last);
     }
 
     private void allowCreation() {
