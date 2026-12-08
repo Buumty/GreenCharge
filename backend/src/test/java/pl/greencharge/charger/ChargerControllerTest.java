@@ -124,7 +124,25 @@ class ChargerControllerTest {
         mvc.perform(get(PATH + "/1/reservations").param("rangeStart", END.toString())
                         .param("rangeEnd", START.toString()))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.status").value(400));
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.detail").value("rangeStart must be before rangeEnd."));
+        verifyNoInteractions(chargerRepository, reservations);
+    }
+
+    @Test
+    void rejectsUnsupportedHistoricalRangeWithProblemDetail() throws Exception {
+        Instant historical = Instant.parse("-4713-11-24T00:00:00Z");
+        ReservationRepository reservations = mock(ReservationRepository.class);
+        var validator = new ReservationService(
+                chargerRepository, reservations, Clock.fixed(START, ZoneOffset.UTC));
+        when(reservationService.getChargerAvailability(1L, historical, END))
+                .thenAnswer(call -> validator.getChargerAvailability(1L, historical, END));
+
+        mvc.perform(get(PATH + "/1/reservations").param("rangeStart", historical.toString())
+                        .param("rangeEnd", END.toString()))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.detail").value("rangeStart is outside the supported timestamp range."));
         verifyNoInteractions(chargerRepository, reservations);
     }
 

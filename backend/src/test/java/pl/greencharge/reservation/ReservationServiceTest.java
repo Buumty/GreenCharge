@@ -5,6 +5,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 import pl.greencharge.charger.Charger;
@@ -112,8 +113,9 @@ class ReservationServiceTest {
                 arguments(USER_ID, new CreateReservationRequest(CHARGER_ID, START.plusNanos(1), 2)),
                 arguments(USER_ID, new CreateReservationRequest(CHARGER_ID, Instant.MIN, 1)),
                 arguments(USER_ID, new CreateReservationRequest(CHARGER_ID, Instant.MAX, 1)),
+                arguments(USER_ID, new CreateReservationRequest(CHARGER_ID, Instant.EPOCH.minusNanos(1_000), 1)),
                 arguments(USER_ID, new CreateReservationRequest(CHARGER_ID,
-                        Instant.parse("-4713-11-23T23:59:59.999999Z"), 1)),
+                        Instant.parse("-4713-11-24T00:00:00Z"), 1)),
                 arguments(USER_ID, new CreateReservationRequest(CHARGER_ID,
                         Instant.parse("+294277-01-01T00:00:00Z"), 1)));
     }
@@ -177,13 +179,15 @@ class ReservationServiceTest {
         verifyNoMoreInteractions(reservationRepository);
     }
 
-    @Test
-    void rejectsEndBeyondPostgresRangeBeforeCheckingForConflicts() {
+    @ParameterizedTest
+    @ValueSource(strings = {"+294276-12-31T23:00:00Z", "+294276-12-31T23:00:00.000001Z"})
+    void rejectsEndAtOrBeyondSupportedLimitBeforeCheckingForConflicts(Instant startAt) {
         when(chargerRepository.findByIdForUpdate(CHARGER_ID)).thenReturn(Optional.of(charger));
-        var request = new CreateReservationRequest(CHARGER_ID, Instant.parse("+294276-12-31T23:00:00Z"), 1);
+        var request = new CreateReservationRequest(CHARGER_ID, startAt, 1);
 
-        assertThatIllegalArgumentException().isThrownBy(() -> service.createReservation(USER_ID, request))
-                .withMessageContaining("endAt");
+        assertThatExceptionOfType(ReservationService.InvalidInputException.class)
+                .isThrownBy(() -> service.createReservation(USER_ID, request))
+                .withMessage("endAt is outside the supported timestamp range.");
         verifyNoInteractions(reservationRepository);
     }
 
@@ -316,12 +320,15 @@ class ReservationServiceTest {
                 arguments(CHARGER_ID, END, START), arguments(CHARGER_ID, START, START),
                 arguments(CHARGER_ID, START.plusNanos(1), END),
                 arguments(CHARGER_ID, START, END.plusNanos(1)),
+                arguments(CHARGER_ID, Instant.EPOCH.minusNanos(1_000), END),
+                arguments(CHARGER_ID, Instant.parse("-4713-11-24T00:00:00Z"), END),
+                arguments(CHARGER_ID, START, Instant.parse("+294277-01-01T00:00:00Z")),
                 arguments(CHARGER_ID, Instant.MIN, END), arguments(CHARGER_ID, START, Instant.MAX));
     }
 
     @Test
-    void acceptsFinitePostgresBoundsAtMicrosecondPrecision() {
-        Instant first = Instant.parse("-4713-11-24T00:00:00Z");
+    void acceptsSupportedCalendarBoundsAtMicrosecondPrecision() {
+        Instant first = Instant.EPOCH;
         Instant last = Instant.parse("+294276-12-31T23:59:59.999999Z");
         when(chargerRepository.existsById(CHARGER_ID)).thenReturn(true);
         when(reservationRepository.findOverlappingByChargerId(CHARGER_ID, first, last)).thenReturn(List.of());

@@ -13,8 +13,13 @@ import pl.greencharge.charger.ChargerNotFoundException;
 @RestControllerAdvice(assignableTypes = {ReservationController.class, ChargerController.class})
 public class ReservationExceptionHandler {
 
-    @ExceptionHandler({ReservationService.InvalidInputException.class, HttpMessageNotReadableException.class})
-    ProblemDetail handleInvalidRequest() {
+    @ExceptionHandler(ReservationService.InvalidInputException.class)
+    ProblemDetail handleInvalidInput(ReservationService.InvalidInputException exception) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, exception.getMessage());
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    ProblemDetail handleUnreadableRequest() {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Invalid reservation request.");
     }
 

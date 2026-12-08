@@ -24,6 +24,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
+import pl.greencharge.charger.Charger;
 import pl.greencharge.charger.ChargerNotFoundException;
 import pl.greencharge.charger.ChargerRepository;
 import pl.greencharge.identity.AnonymousUserService;
@@ -35,12 +36,11 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.hamcrest.Matchers.containsString;
-import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
@@ -169,7 +169,9 @@ class ReservationControllerTest {
     })
     void rejectsMalformedJsonInstantsAndFloatingPointIntegersBeforeCallingServices(String body) throws Exception {
         expectProblem(mvc.perform(protectedPost(body)), 400, "Invalid reservation request.")
-                .andExpect(header().doesNotExist(HttpHeaders.SET_COOKIE));
+                .andExpect(header().doesNotExist(HttpHeaders.SET_COOKIE))
+                .andExpect(jsonPath("$.message").doesNotExist())
+                .andExpect(jsonPath("$.trace").doesNotExist());
         verifyNoInteractions(anonymousUserService, reservationService);
     }
 
@@ -179,24 +181,30 @@ class ReservationControllerTest {
             "{\"chargerId\":1,\"startAt\":\"2026-12-09T12:00:00Z\",\"durationHours\":null}",
             "{\"chargerId\":1,\"startAt\":\"2026-12-09T12:00:00Z\",\"durationHours\":7}"
     })
-    void mapsMissingNullAndOutOfRangeValuesFromBusinessValidation(String body) throws Exception {
+    void returnsSpecificMessageForMissingNullOrOutOfRangeDuration(String body) throws Exception {
         identifyUser();
         var validator = new ReservationService(mock(ChargerRepository.class), mock(ReservationRepository.class),
                 Clock.fixed(START.minusSeconds(1), ZoneOffset.UTC));
         when(reservationService.createReservation(eq(USER_ID), any())).thenAnswer(call ->
                 validator.createReservation(call.getArgument(0), call.getArgument(1)));
 
-        expectProblem(mvc.perform(protectedPost(body)), 400, "Invalid reservation request.");
+        expectProblem(mvc.perform(protectedPost(body)), 400, "durationHours must be between 1 and 6.");
     }
 
     @Test
-    void hidesTechnicalValidationDetails() throws Exception {
+    void returnsSpecificMessageForReservationStartingInThePast() throws Exception {
         identifyUser();
-        when(reservationService.createReservation(USER_ID, REQUEST))
-                .thenThrow(new ReservationService.InvalidInputException("technical input details"));
+        ChargerRepository chargers = mock(ChargerRepository.class);
+        ReservationRepository reservations = mock(ReservationRepository.class);
+        Charger charger = mock(Charger.class);
+        when(chargers.findByIdForUpdate(1L)).thenReturn(Optional.of(charger));
+        var validator = new ReservationService(chargers, reservations,
+                Clock.fixed(START.plusSeconds(1), ZoneOffset.UTC));
+        when(reservationService.createReservation(eq(USER_ID), any())).thenAnswer(call ->
+                validator.createReservation(call.getArgument(0), call.getArgument(1)));
 
-        expectProblem(mvc.perform(protectedPost(REQUEST_JSON)), 400, "Invalid reservation request.")
-                .andExpect(content().string(not(containsString("technical input details"))));
+        expectProblem(mvc.perform(protectedPost(REQUEST_JSON)), 400, "startAt must not be in the past.");
+        verifyNoInteractions(reservations);
     }
 
     @Test

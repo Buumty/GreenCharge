@@ -17,8 +17,8 @@ import java.util.UUID;
 @Service
 public class ReservationService {
 
-    private static final Instant POSTGRES_TIMESTAMP_MIN = Instant.parse("-4713-11-24T00:00:00Z");
-    private static final Instant POSTGRES_TIMESTAMP_LIMIT = Instant.parse("+294277-01-01T00:00:00Z");
+    private static final Instant SUPPORTED_TIMESTAMP_MIN = Instant.EPOCH;
+    private static final Instant SUPPORTED_TIMESTAMP_LIMIT = Instant.parse("+294277-01-01T00:00:00Z");
 
     private final ChargerRepository chargerRepository;
     private final ReservationRepository reservationRepository;
@@ -105,8 +105,8 @@ public class ReservationService {
         if (timestamp == null) {
             throw new InvalidInputException(field + " is required.");
         }
-        if (timestamp.isBefore(POSTGRES_TIMESTAMP_MIN) || !timestamp.isBefore(POSTGRES_TIMESTAMP_LIMIT)) {
-            throw new InvalidInputException(field + " is outside the PostgreSQL timestamp range.");
+        if (timestamp.isBefore(SUPPORTED_TIMESTAMP_MIN) || !timestamp.isBefore(SUPPORTED_TIMESTAMP_LIMIT)) {
+            throw new InvalidInputException(field + " is outside the supported timestamp range.");
         }
         if (!timestamp.equals(timestamp.truncatedTo(ChronoUnit.MICROS))) {
             throw new InvalidInputException(field + " must have at most microsecond precision.");
