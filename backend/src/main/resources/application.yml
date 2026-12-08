@@ -14,3 +14,7 @@ spring:
 
 carbon-intensity:
   base-url: https://api.carbonintensity.org.uk
+
+greencharge:
+  identity:
+    cookie-secure: ${GREENCHARGE_COOKIE_SECURE:false}
