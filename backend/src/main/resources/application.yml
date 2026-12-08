@@ -11,3 +11,6 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate
+
+carbon-intensity:
+  base-url: https://api.carbonintensity.org.uk
