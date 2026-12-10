@@ -3,9 +3,9 @@ package pl.greencharge.reservation;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
-import pl.greencharge.charger.Charger;
-import pl.greencharge.charger.ChargerNotFoundException;
-import pl.greencharge.charger.ChargerRepository;
+import pl.greencharge.charger.business.exception.ChargerNotFoundException;
+import pl.greencharge.charger.persistence.Charger;
+import pl.greencharge.charger.persistence.ChargerRepository;
 
 import java.time.Clock;
 import java.time.Duration;

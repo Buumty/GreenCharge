@@ -1,14 +1,17 @@
-package pl.greencharge.charger;
+package pl.greencharge.charger.web;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import pl.greencharge.charger.business.ChargerService;
+import pl.greencharge.charger.business.exception.ChargerNotFoundException;
+import pl.greencharge.charger.dto.ChargerResponse;
+import pl.greencharge.charger.persistence.ChargerRepository;
 import pl.greencharge.reservation.OccupiedSlot;
 import pl.greencharge.reservation.ReservationExceptionHandler;
 import pl.greencharge.reservation.ReservationRepository;
@@ -36,29 +39,29 @@ class ChargerControllerTest {
     private static final Instant START = Instant.parse("2026-12-09T12:00:00Z");
     private static final Instant END = Instant.parse("2026-12-09T13:00:00Z");
 
-    private final ChargerRepository chargerRepository = mock(ChargerRepository.class);
+    private final ChargerService chargerService = mock(ChargerService.class);
     private final ReservationService reservationService = mock(ReservationService.class);
     private final MockMvc mvc = MockMvcBuilders
-            .standaloneSetup(new ChargerController(chargerRepository, reservationService))
+            .standaloneSetup(new ChargerController(chargerService, reservationService))
             .setControllerAdvice(new ReservationExceptionHandler())
             .build();
 
     @Test
-    void returnsOnlyChargerDtosInIdOrder() throws Exception {
-        List<Charger> chargers = List.of(charger(1L), charger(2L));
-        when(chargerRepository.findAll(Sort.by("id"))).thenReturn(chargers);
+    void returnsOnlyChargerDtosInServiceOrder() throws Exception {
+        when(chargerService.getChargers()).thenReturn(
+                List.of(new ChargerResponse(2L, "Charger 2"), new ChargerResponse(1L, "Charger 1")));
 
         mvc.perform(get(PATH)).andExpect(status().isOk())
                 .andExpect(content().json("""
-                        [{"id":1,"name":"Charger 1"},{"id":2,"name":"Charger 2"}]
+                        [{"id":2,"name":"Charger 2"},{"id":1,"name":"Charger 1"}]
                         """, STRICT));
-        verify(chargerRepository).findAll(Sort.by(Sort.Direction.ASC, "id"));
+        verify(chargerService).getChargers();
         verifyNoInteractions(reservationService);
     }
 
     @Test
     void returnsEmptyChargerList() throws Exception {
-        when(chargerRepository.findAll(Sort.by("id"))).thenReturn(List.of());
+        when(chargerService.getChargers()).thenReturn(List.of());
 
         mvc.perform(get(PATH)).andExpect(status().isOk()).andExpect(content().json("[]", STRICT));
     }
@@ -76,7 +79,7 @@ class ChargerControllerTest {
                         [{"startAt":"2026-12-09T11:30:00Z","endAt":"2026-12-09T13:30:00Z"}]
                         """, STRICT));
         verify(reservationService).getChargerAvailability(1L, START, END);
-        verifyNoInteractions(chargerRepository);
+        verifyNoInteractions(chargerService);
     }
 
     @Test
@@ -115,6 +118,7 @@ class ChargerControllerTest {
 
     @Test
     void mapsRejectedReversedRangeToBadRequest() throws Exception {
+        ChargerRepository chargerRepository = mock(ChargerRepository.class);
         ReservationRepository reservations = mock(ReservationRepository.class);
         var validator = new ReservationService(
                 chargerRepository, reservations, Clock.fixed(START, ZoneOffset.UTC));
@@ -132,6 +136,7 @@ class ChargerControllerTest {
     @Test
     void rejectsUnsupportedHistoricalRangeWithProblemDetail() throws Exception {
         Instant historical = Instant.parse("-4713-11-24T00:00:00Z");
+        ChargerRepository chargerRepository = mock(ChargerRepository.class);
         ReservationRepository reservations = mock(ReservationRepository.class);
         var validator = new ReservationService(
                 chargerRepository, reservations, Clock.fixed(START, ZoneOffset.UTC));
@@ -154,12 +159,5 @@ class ChargerControllerTest {
                         .param("rangeEnd", END.toString()))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.detail").value("Charger not found."));
-    }
-
-    private static Charger charger(Long id) {
-        Charger charger = mock(Charger.class);
-        when(charger.getId()).thenReturn(id);
-        when(charger.getName()).thenReturn("Charger " + id);
-        return charger;
     }
 }

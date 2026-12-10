@@ -1,4 +1,4 @@
-package pl.greencharge.charger;
+package pl.greencharge.charger.persistence;
 
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;

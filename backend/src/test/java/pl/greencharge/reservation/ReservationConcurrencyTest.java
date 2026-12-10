@@ -5,7 +5,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
-import pl.greencharge.charger.ChargerRepository;
+import pl.greencharge.charger.persistence.ChargerRepository;
 import pl.greencharge.support.PostgresIntegrationTest;
 
 import java.time.Duration;

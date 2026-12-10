@@ -7,8 +7,8 @@ import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
-import pl.greencharge.charger.ChargerController;
-import pl.greencharge.charger.ChargerNotFoundException;
+import pl.greencharge.charger.business.exception.ChargerNotFoundException;
+import pl.greencharge.charger.web.ChargerController;
 
 @RestControllerAdvice(assignableTypes = {ReservationController.class, ChargerController.class})
 public class ReservationExceptionHandler {

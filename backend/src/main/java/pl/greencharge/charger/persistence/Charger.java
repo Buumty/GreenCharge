@@ -1,4 +1,4 @@
-package pl.greencharge.charger;
+package pl.greencharge.charger.persistence;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

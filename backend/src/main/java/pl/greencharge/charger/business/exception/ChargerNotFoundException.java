@@ -1,4 +1,4 @@
-package pl.greencharge.charger;
+package pl.greencharge.charger.business.exception;
 
 public class ChargerNotFoundException extends RuntimeException {
 

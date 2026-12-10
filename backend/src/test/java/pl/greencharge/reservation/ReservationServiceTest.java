@@ -8,9 +8,9 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
-import pl.greencharge.charger.Charger;
-import pl.greencharge.charger.ChargerNotFoundException;
-import pl.greencharge.charger.ChargerRepository;
+import pl.greencharge.charger.business.exception.ChargerNotFoundException;
+import pl.greencharge.charger.persistence.Charger;
+import pl.greencharge.charger.persistence.ChargerRepository;
 
 import java.time.Clock;
 import java.time.Duration;
