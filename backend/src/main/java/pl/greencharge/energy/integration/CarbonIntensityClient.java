@@ -1,4 +1,4 @@
-package pl.greencharge.energy;
+package pl.greencharge.energy.integration;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -6,6 +6,8 @@ import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+import pl.greencharge.energy.integration.dto.GenerationInterval;
+import pl.greencharge.energy.integration.dto.GenerationResponse;
 
 import java.time.Duration;
 import java.time.Instant;

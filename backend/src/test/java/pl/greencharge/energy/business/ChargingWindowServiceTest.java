@@ -1,9 +1,14 @@
-package pl.greencharge.energy;
+package pl.greencharge.energy.business;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import pl.greencharge.energy.business.exception.InvalidChargingDurationException;
+import pl.greencharge.energy.dto.ChargingWindow;
+import pl.greencharge.energy.integration.CarbonIntensityClient;
+import pl.greencharge.energy.integration.dto.FuelShare;
+import pl.greencharge.energy.integration.dto.GenerationInterval;
 
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -14,7 +19,7 @@ import java.util.List;
 import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -54,7 +59,9 @@ class ChargingWindowServiceTest {
     @ParameterizedTest
     @ValueSource(ints = {-1, 0, 7})
     void rejectsUnsupportedDurationBeforeCallingClient(int hours) {
-        assertThatIllegalArgumentException().isThrownBy(() -> service.findBestWindow(hours));
+        assertThatExceptionOfType(InvalidChargingDurationException.class)
+                .isThrownBy(() -> service.findBestWindow(hours))
+                .withMessage("Charging duration must be between 1 and 6 hours.");
         verifyNoInteractions(client);
     }
 

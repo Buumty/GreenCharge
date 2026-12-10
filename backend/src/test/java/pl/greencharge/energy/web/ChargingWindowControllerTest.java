@@ -1,5 +1,6 @@
-package pl.greencharge.energy;
+package pl.greencharge.energy.web;
 
+import jakarta.servlet.ServletException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -8,11 +9,15 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.client.ResourceAccessException;
+import pl.greencharge.energy.business.ChargingWindowService;
+import pl.greencharge.energy.business.exception.InvalidChargingDurationException;
+import pl.greencharge.energy.dto.ChargingWindow;
 
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Optional;
 
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.Mockito.mock;
@@ -29,7 +34,9 @@ class ChargingWindowControllerTest {
     private static final String INVALID_PARAMETER = "The hours parameter is required and must be an integer.";
 
     private final ChargingWindowService service = mock(ChargingWindowService.class);
-    private final MockMvc mvc = MockMvcBuilders.standaloneSetup(new ChargingWindowController(service)).build();
+    private final MockMvc mvc = MockMvcBuilders.standaloneSetup(new ChargingWindowController(service))
+            .setControllerAdvice(new EnergyExceptionHandler())
+            .build();
 
     @Test
     void returnsChargingWindowAsJson() throws Exception {
@@ -47,12 +54,21 @@ class ChargingWindowControllerTest {
     }
 
     @Test
-    void returnsBadRequestForUnsupportedDurationWithoutInternalDetails() throws Exception {
-        when(service.findBestWindow(7)).thenThrow(new IllegalArgumentException("Internal validation details"));
+    void returnsBadRequestForUnsupportedDuration() throws Exception {
+        when(service.findBestWindow(7)).thenThrow(new InvalidChargingDurationException());
 
         expectProblem(mvc.perform(get(PATH).param("hours", "7")),
-                400, "Charging duration must be between 1 and 6 hours.")
-                .andExpect(content().string(not(containsString("Internal validation details"))));
+                400, "Charging duration must be between 1 and 6 hours.");
+    }
+
+    @Test
+    void propagatesUnexpectedIllegalArgumentException() {
+        var exception = new IllegalArgumentException("Internal validation details");
+        when(service.findBestWindow(2)).thenThrow(exception);
+
+        assertThatExceptionOfType(ServletException.class)
+                .isThrownBy(() -> mvc.perform(get(PATH).param("hours", "2")))
+                .withCause(exception);
     }
 
     @Test

@@ -2,9 +2,13 @@
 
 
 
-package pl.greencharge.energy;
+package pl.greencharge.energy.business;
 
 import org.springframework.stereotype.Service;
+import pl.greencharge.energy.dto.DailyEnergyMix;
+import pl.greencharge.energy.integration.CarbonIntensityClient;
+import pl.greencharge.energy.integration.dto.FuelShare;
+import pl.greencharge.energy.integration.dto.GenerationInterval;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -19,8 +23,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import static pl.greencharge.energy.GenerationIntervalValidator.INTERVAL_DURATION;
-import static pl.greencharge.energy.GenerationIntervalValidator.LONDON;
+import static pl.greencharge.energy.business.GenerationIntervalValidator.INTERVAL_DURATION;
+import static pl.greencharge.energy.business.GenerationIntervalValidator.LONDON;
 
 @Service
 public class EnergyMixService {

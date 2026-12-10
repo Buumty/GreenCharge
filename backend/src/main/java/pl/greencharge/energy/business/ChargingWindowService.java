@@ -1,6 +1,10 @@
-package pl.greencharge.energy;
+package pl.greencharge.energy.business;
 
 import org.springframework.stereotype.Service;
+import pl.greencharge.energy.business.exception.InvalidChargingDurationException;
+import pl.greencharge.energy.dto.ChargingWindow;
+import pl.greencharge.energy.integration.CarbonIntensityClient;
+import pl.greencharge.energy.integration.dto.GenerationInterval;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -14,12 +18,10 @@ import java.util.Deque;
 import java.util.Optional;
 import java.util.TreeMap;
 
-import static pl.greencharge.energy.GenerationIntervalValidator.LONDON;
+import static pl.greencharge.energy.business.GenerationIntervalValidator.LONDON;
 
 @Service
 public class ChargingWindowService {
-
-    static final String INVALID_DURATION_MESSAGE = "Charging duration must be between 1 and 6 hours.";
 
     private final CarbonIntensityClient client;
     private final Clock clock;
@@ -31,13 +33,15 @@ public class ChargingWindowService {
 
     public Optional<ChargingWindow> findBestWindow(int hours) {
         if (hours < 1 || hours > 6) {
-            throw new IllegalArgumentException(INVALID_DURATION_MESSAGE);
+            throw new InvalidChargingDurationException();
         }
 
         LocalDate tomorrow = LocalDate.ofInstant(clock.instant(), LONDON).plusDays(1);
         Instant start = tomorrow.atStartOfDay(LONDON).toInstant();
         Instant end = tomorrow.plusDays(2).atStartOfDay(LONDON).toInstant();
+
         var intervalsByStart = new TreeMap<Instant, GenerationInterval>();
+
         for (GenerationInterval interval : client.getGeneration(start, end)) {
             if (GenerationIntervalValidator.isValid(interval, start, end)) {
                 intervalsByStart.putIfAbsent(interval.from(), interval);
@@ -49,7 +53,9 @@ public class ChargingWindowService {
 
     private static Optional<ChargingWindow> selectBestWindow(Collection<GenerationInterval> intervals, int hours) {
         int requiredIntervals = hours * 2;
+
         Deque<BigDecimal> window = new ArrayDeque<>(requiredIntervals);
+
         BigDecimal sum = BigDecimal.ZERO;
         BigDecimal bestSum = null;
         Instant previousEnd = null;

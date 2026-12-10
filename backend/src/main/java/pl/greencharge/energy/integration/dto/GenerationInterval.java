@@ -1,4 +1,4 @@
-package pl.greencharge.energy;
+package pl.greencharge.energy.integration.dto;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonProperty;

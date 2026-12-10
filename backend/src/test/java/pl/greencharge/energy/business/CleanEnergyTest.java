@@ -1,7 +1,9 @@
-package pl.greencharge.energy;
+package pl.greencharge.energy.business;
 
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import pl.greencharge.energy.integration.dto.FuelShare;
+import pl.greencharge.energy.integration.dto.GenerationInterval;
 
 import java.math.BigDecimal;
 import java.time.Instant;

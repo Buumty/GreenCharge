@@ -1,4 +1,4 @@
-package pl.greencharge.energy;
+package pl.greencharge.energy.integration;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -15,6 +15,8 @@ import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
+import pl.greencharge.energy.integration.dto.FuelShare;
+import pl.greencharge.energy.integration.dto.GenerationInterval;
 
 import java.math.BigDecimal;
 import java.net.SocketTimeoutException;

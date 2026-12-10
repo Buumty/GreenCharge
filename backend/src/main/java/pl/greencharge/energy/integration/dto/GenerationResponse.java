@@ -1,4 +1,4 @@
-package pl.greencharge.energy;
+package pl.greencharge.energy.integration.dto;
 
 import java.util.List;
 

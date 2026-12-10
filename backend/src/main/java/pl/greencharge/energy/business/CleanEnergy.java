@@ -1,4 +1,7 @@
-package pl.greencharge.energy;
+package pl.greencharge.energy.business;
+
+import pl.greencharge.energy.integration.dto.FuelShare;
+import pl.greencharge.energy.integration.dto.GenerationInterval;
 
 import java.math.BigDecimal;
 import java.util.Set;

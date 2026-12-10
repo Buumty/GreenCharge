@@ -1,4 +1,4 @@
-package pl.greencharge.energy;
+package pl.greencharge.energy.dto;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
