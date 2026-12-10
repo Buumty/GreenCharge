@@ -1,0 +1,77 @@
+:root {
+  --color-primary: #166534;
+  --color-accent: #219653;
+  --color-text: #173b29;
+  --color-text-secondary: #50655a;
+  --color-background: #f5f7f6;
+  --color-surface: #ffffff;
+  --color-border: #d6e0d9;
+  --color-tint: #eaf3ed;
+  --color-error: #991b1b;
+  --color-warning: #855300;
+  --color-available: var(--color-primary);
+  --color-unavailable: var(--color-text-secondary);
+  --color-focus: var(--color-primary);
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --radius-control: 0.5rem;
+  --radius-panel: 1rem;
+  --radius-intro: 1.25rem;
+  --font-system: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --text-small: 0.875rem;
+  --text-body: 1rem;
+  --text-heading: clamp(1.25rem, 2.5vw, 1.5rem);
+  --text-display: clamp(2.125rem, 4.65vw, 3.75rem);
+
+  color-scheme: light;
+  color: var(--color-text);
+  background-color: var(--color-background);
+  font-family: var(--font-system);
+  font-size: var(--text-body);
+  line-height: 1.5;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+body, h1, h2, h3, p, dl, dd {
+  margin: 0;
+}
+
+h1, h2, h3 {
+  line-height: 1.18;
+}
+
+h2 {
+  font-size: var(--text-heading);
+  letter-spacing: -0.02em;
+}
+
+select {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

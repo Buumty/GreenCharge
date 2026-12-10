@@ -1,0 +1,129 @@
+.reservations {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.reservations .panel-placeholder {
+  margin-top: 0;
+}
+
+.reservations-heading,
+.reservation-card-header,
+.reservation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.reservations-heading,
+.reservation-card-header {
+  justify-content: space-between;
+}
+
+.reservation-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reservation-card {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: var(--space-4);
+  height: 100%;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
+  overflow-wrap: anywhere;
+}
+
+.reservation-card-header {
+  width: 100%;
+}
+
+.reservation-card h3,
+.reservation-card p,
+.reservation-details,
+.reservation-details dd,
+.reservation-feedback p {
+  margin: 0;
+}
+
+.reservation-card-header p,
+.reservation-details dt {
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+}
+
+.reservation-status {
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-control);
+  background: var(--color-background);
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.reservation-details {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.reservation-details dd {
+  font-weight: 600;
+}
+
+.reservation-confirmation,
+.reservation-feedback {
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-background);
+}
+
+.reservation-confirmation .reservation-actions,
+.reservation-feedback > button {
+  margin-top: var(--space-2);
+}
+
+.reservation-button {
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-primary);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.reservation-button:hover:not(:disabled) {
+  border-color: currentColor;
+}
+
+.reservation-button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+.reservation-button-danger {
+  border-color: var(--color-error);
+  background: var(--color-error);
+  color: var(--color-surface);
+}
+
+.reservation-feedback-success {
+  color: var(--color-primary);
+}
+
+.reservation-feedback-error {
+  color: var(--color-error);
+}
