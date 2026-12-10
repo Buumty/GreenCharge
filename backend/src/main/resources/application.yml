@@ -15,6 +15,9 @@ spring:
     deserialization:
       accept-float-as-int: false
 
+server:
+  port: ${PORT:8080}
+
 carbon-intensity:
   base-url: https://api.carbonintensity.org.uk
 
