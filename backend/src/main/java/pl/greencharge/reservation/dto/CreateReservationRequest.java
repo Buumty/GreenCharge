@@ -1,4 +1,4 @@
-package pl.greencharge.reservation;
+package pl.greencharge.reservation.dto;
 
 import java.time.Instant;
 

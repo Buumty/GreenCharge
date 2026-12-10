@@ -12,10 +12,10 @@ import pl.greencharge.charger.business.ChargerService;
 import pl.greencharge.charger.business.exception.ChargerNotFoundException;
 import pl.greencharge.charger.dto.ChargerResponse;
 import pl.greencharge.charger.persistence.ChargerRepository;
-import pl.greencharge.reservation.OccupiedSlot;
-import pl.greencharge.reservation.ReservationExceptionHandler;
-import pl.greencharge.reservation.ReservationRepository;
-import pl.greencharge.reservation.ReservationService;
+import pl.greencharge.reservation.business.ReservationService;
+import pl.greencharge.reservation.dto.OccupiedSlot;
+import pl.greencharge.reservation.persistence.ReservationRepository;
+import pl.greencharge.reservation.web.ReservationExceptionHandler;
 
 import java.time.Clock;
 import java.time.Instant;

@@ -1,4 +1,4 @@
-package pl.greencharge.reservation;
+package pl.greencharge.reservation.persistence;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

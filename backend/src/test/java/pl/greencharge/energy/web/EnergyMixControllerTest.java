@@ -10,7 +10,7 @@ import pl.greencharge.charger.business.ChargerService;
 import pl.greencharge.charger.web.ChargerController;
 import pl.greencharge.energy.business.EnergyMixService;
 import pl.greencharge.energy.dto.DailyEnergyMix;
-import pl.greencharge.reservation.ReservationService;
+import pl.greencharge.reservation.business.ReservationService;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;

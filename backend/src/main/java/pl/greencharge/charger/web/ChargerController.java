@@ -9,8 +9,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import pl.greencharge.charger.business.ChargerService;
 import pl.greencharge.charger.dto.ChargerResponse;
-import pl.greencharge.reservation.OccupiedSlot;
-import pl.greencharge.reservation.ReservationService;
+import pl.greencharge.reservation.business.ReservationService;
+import pl.greencharge.reservation.dto.OccupiedSlot;
 
 import java.time.Instant;
 import java.util.List;
@@ -28,8 +28,8 @@ public class ChargerController {
     }
 
     @GetMapping
-    public List<ChargerResponse> getChargers() {
-        return chargerService.getChargers();
+    public ResponseEntity<List<ChargerResponse>> getChargers() {
+        return ResponseEntity.ok(chargerService.getChargers());
     }
 
     @GetMapping("/{id}/reservations")

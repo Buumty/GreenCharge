@@ -1,4 +1,4 @@
-package pl.greencharge.reservation;
+package pl.greencharge.reservation.web;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -9,12 +9,16 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import pl.greencharge.charger.business.exception.ChargerNotFoundException;
 import pl.greencharge.charger.web.ChargerController;
+import pl.greencharge.reservation.business.exception.InvalidInputException;
+import pl.greencharge.reservation.business.exception.ReservationConflictException;
+import pl.greencharge.reservation.business.exception.ReservationNotFoundException;
+import pl.greencharge.reservation.web.exception.RequestProtectionException;
 
 @RestControllerAdvice(assignableTypes = {ReservationController.class, ChargerController.class})
 public class ReservationExceptionHandler {
 
-    @ExceptionHandler(ReservationService.InvalidInputException.class)
-    ProblemDetail handleInvalidInput(ReservationService.InvalidInputException exception) {
+    @ExceptionHandler(InvalidInputException.class)
+    ProblemDetail handleInvalidInput(InvalidInputException exception) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, exception.getMessage());
     }
 
@@ -43,9 +47,8 @@ public class ReservationExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
     }
 
-    @ExceptionHandler(ReservationHttpConfiguration.RequestProtectionException.class)
-    ProblemDetail handleRequestProtection() {
-        return ProblemDetail.forStatusAndDetail(
-                HttpStatus.FORBIDDEN, "Required request protection header is missing or invalid.");
+    @ExceptionHandler(RequestProtectionException.class)
+    ProblemDetail handleRequestProtection(RequestProtectionException exception) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, exception.getMessage());
     }
 }

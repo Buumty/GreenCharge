@@ -1,4 +1,4 @@
-package pl.greencharge.reservation;
+package pl.greencharge.reservation.persistence;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -11,8 +11,19 @@ import java.util.UUID;
 
 public interface ReservationRepository extends JpaRepository<Reservation, Long> {
 
-    boolean existsByCharger_IdAndStartAtLessThanAndEndAtGreaterThan(
-            Long chargerId, Instant requestedEnd, Instant requestedStart);
+    @Query(value = """
+            SELECT EXISTS (
+                SELECT 1
+                FROM reservations
+                WHERE charger_id = :chargerId
+                  AND start_at < :requestedEnd
+                  AND end_at > :requestedStart
+            )
+            """, nativeQuery = true)
+    boolean existsOverlappingReservation(
+            @Param("chargerId") Long chargerId,
+            @Param("requestedStart") Instant requestedStart,
+            @Param("requestedEnd") Instant requestedEnd);
 
     List<Reservation> findByUserIdOrderByStartAtAscIdAsc(UUID userId);
 

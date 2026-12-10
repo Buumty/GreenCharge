@@ -7,6 +7,15 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
+import pl.greencharge.reservation.business.ReservationService;
+import pl.greencharge.reservation.business.exception.InvalidInputException;
+import pl.greencharge.reservation.business.exception.ReservationConflictException;
+import pl.greencharge.reservation.business.exception.ReservationNotFoundException;
+import pl.greencharge.reservation.dto.CreateReservationRequest;
+import pl.greencharge.reservation.dto.OccupiedSlot;
+import pl.greencharge.reservation.dto.ReservationResponse;
+import pl.greencharge.reservation.persistence.Reservation;
+import pl.greencharge.reservation.persistence.ReservationRepository;
 import pl.greencharge.support.PostgresIntegrationTest;
 
 import java.time.Duration;
@@ -153,7 +162,7 @@ class ReservationIntegrationTest extends PostgresIntegrationTest {
     @ParameterizedTest
     @ValueSource(strings = {"-4713-11-24T00:00:00Z", "1969-12-31T23:59:59.999999Z"})
     void rejectsCalendarStartBeforeSupportedMinimum(Instant rangeStart) {
-        assertThatExceptionOfType(ReservationService.InvalidInputException.class)
+        assertThatExceptionOfType(InvalidInputException.class)
                 .isThrownBy(() -> service.getChargerAvailability(CHARGER_ONE, rangeStart, START))
                 .withMessage("rangeStart is outside the supported timestamp range.");
     }

@@ -1,5 +1,6 @@
 package pl.greencharge.energy.web;
 
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 import pl.greencharge.energy.business.EnergyMixService;
@@ -17,7 +18,7 @@ public class EnergyMixController {
     }
 
     @GetMapping("/api/energy-mix")
-    public List<DailyEnergyMix> getEnergyMix() {
-        return service.getEnergyMix();
+    public ResponseEntity<List<DailyEnergyMix>> getEnergyMix() {
+        return ResponseEntity.ok(service.getEnergyMix());
     }
 }

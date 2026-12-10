@@ -6,6 +6,12 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 import pl.greencharge.charger.persistence.ChargerRepository;
+import pl.greencharge.reservation.business.ReservationService;
+import pl.greencharge.reservation.business.exception.ReservationConflictException;
+import pl.greencharge.reservation.dto.CreateReservationRequest;
+import pl.greencharge.reservation.dto.ReservationResponse;
+import pl.greencharge.reservation.persistence.Reservation;
+import pl.greencharge.reservation.persistence.ReservationRepository;
 import pl.greencharge.support.PostgresIntegrationTest;
 
 import java.time.Duration;

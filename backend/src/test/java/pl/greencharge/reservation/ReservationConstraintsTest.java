@@ -8,6 +8,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.postgresql.util.PSQLException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
+import pl.greencharge.reservation.persistence.Reservation;
 import pl.greencharge.support.PostgresIntegrationTest;
 
 import java.time.Instant;

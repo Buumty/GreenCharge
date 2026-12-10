@@ -1,4 +1,4 @@
-package pl.greencharge.reservation;
+package pl.greencharge.reservation.business.exception;
 
 public class ReservationNotFoundException extends RuntimeException {
 

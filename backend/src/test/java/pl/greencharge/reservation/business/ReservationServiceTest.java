@@ -1,4 +1,4 @@
-package pl.greencharge.reservation;
+package pl.greencharge.reservation.business;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -11,6 +11,14 @@ import org.mockito.InOrder;
 import pl.greencharge.charger.business.exception.ChargerNotFoundException;
 import pl.greencharge.charger.persistence.Charger;
 import pl.greencharge.charger.persistence.ChargerRepository;
+import pl.greencharge.reservation.business.exception.InvalidInputException;
+import pl.greencharge.reservation.business.exception.ReservationConflictException;
+import pl.greencharge.reservation.business.exception.ReservationNotFoundException;
+import pl.greencharge.reservation.dto.CreateReservationRequest;
+import pl.greencharge.reservation.dto.OccupiedSlot;
+import pl.greencharge.reservation.dto.ReservationResponse;
+import pl.greencharge.reservation.persistence.Reservation;
+import pl.greencharge.reservation.persistence.ReservationRepository;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -67,8 +75,7 @@ class ReservationServiceTest {
         var saved = ArgumentCaptor.forClass(Reservation.class);
         calls.verify(chargerRepository).findByIdForUpdate(CHARGER_ID);
         calls.verify(clock).instant();
-        calls.verify(reservationRepository)
-                .existsByCharger_IdAndStartAtLessThanAndEndAtGreaterThan(CHARGER_ID, END, START);
+        calls.verify(reservationRepository).existsOverlappingReservation(CHARGER_ID, START, END);
         calls.verify(reservationRepository).save(saved.capture());
         verifyNoMoreInteractions(chargerRepository, clock, reservationRepository);
         assertThat(saved.getValue()).usingRecursiveComparison()
@@ -170,12 +177,12 @@ class ReservationServiceTest {
     @Test
     void rejectsConflictWithoutSaving() {
         when(chargerRepository.findByIdForUpdate(CHARGER_ID)).thenReturn(Optional.of(charger));
-        when(reservationRepository.existsByCharger_IdAndStartAtLessThanAndEndAtGreaterThan(CHARGER_ID, END, START))
+        when(reservationRepository.existsOverlappingReservation(CHARGER_ID, START, END))
                 .thenReturn(true);
 
         assertThatExceptionOfType(ReservationConflictException.class)
                 .isThrownBy(() -> service.createReservation(USER_ID, REQUEST));
-        verify(reservationRepository).existsByCharger_IdAndStartAtLessThanAndEndAtGreaterThan(CHARGER_ID, END, START);
+        verify(reservationRepository).existsOverlappingReservation(CHARGER_ID, START, END);
         verifyNoMoreInteractions(reservationRepository);
     }
 
@@ -185,7 +192,7 @@ class ReservationServiceTest {
         when(chargerRepository.findByIdForUpdate(CHARGER_ID)).thenReturn(Optional.of(charger));
         var request = new CreateReservationRequest(CHARGER_ID, startAt, 1);
 
-        assertThatExceptionOfType(ReservationService.InvalidInputException.class)
+        assertThatExceptionOfType(InvalidInputException.class)
                 .isThrownBy(() -> service.createReservation(USER_ID, request))
                 .withMessage("endAt is outside the supported timestamp range.");
         verifyNoInteractions(reservationRepository);

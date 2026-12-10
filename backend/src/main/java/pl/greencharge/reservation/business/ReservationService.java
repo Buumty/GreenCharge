@@ -1,4 +1,4 @@
-package pl.greencharge.reservation;
+package pl.greencharge.reservation.business;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -6,6 +6,14 @@ import org.springframework.transaction.annotation.Transactional;
 import pl.greencharge.charger.business.exception.ChargerNotFoundException;
 import pl.greencharge.charger.persistence.Charger;
 import pl.greencharge.charger.persistence.ChargerRepository;
+import pl.greencharge.reservation.business.exception.InvalidInputException;
+import pl.greencharge.reservation.business.exception.ReservationConflictException;
+import pl.greencharge.reservation.business.exception.ReservationNotFoundException;
+import pl.greencharge.reservation.dto.CreateReservationRequest;
+import pl.greencharge.reservation.dto.OccupiedSlot;
+import pl.greencharge.reservation.dto.ReservationResponse;
+import pl.greencharge.reservation.persistence.Reservation;
+import pl.greencharge.reservation.persistence.ReservationRepository;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -47,7 +55,7 @@ public class ReservationService {
 
         Instant endAt = startAt.plus(Duration.ofHours(request.durationHours()));
         validateTimestamp(endAt, "endAt");
-        if (reservationRepository.existsByCharger_IdAndStartAtLessThanAndEndAtGreaterThan(chargerId, endAt, startAt)) {
+        if (reservationRepository.existsOverlappingReservation(chargerId, startAt, endAt)) {
             throw new ReservationConflictException();
         }
 
@@ -130,12 +138,5 @@ public class ReservationService {
         Instant endAt = reservation.getEndAt();
         int hours = Math.toIntExact(Duration.between(startAt, endAt).toHours());
         return new ReservationResponse(reservation.getId(), reservation.getCharger().getId(), startAt, endAt, hours);
-    }
-
-    static final class InvalidInputException extends IllegalArgumentException {
-
-        InvalidInputException(String message) {
-            super(message);
-        }
     }
 }
