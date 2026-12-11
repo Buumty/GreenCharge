@@ -6,7 +6,7 @@ import type { ReservationDraft } from '../../reservation/reservationDraft'
 import { getDaySlots, overlapsOccupied, readOccupiedIntervals } from '../availability'
 import type { OccupiedInterval } from '../availability'
 import { getChargerAvailability } from '../chargerApi'
-import type { useChargers } from '../useChargers'
+import type { ChargerResponse } from '../types'
 import type { ReservationResponse } from '../../reservation/types'
 import { AvailabilityCalendar } from './AvailabilityCalendar'
 import '../booking.css'
@@ -17,7 +17,7 @@ interface ChargerAvailabilityProps {
   now: number
   submitting: boolean
   locked: boolean
-  chargers: ReturnType<typeof useChargers>
+  chargers: ChargerResponse[]
   revision: number
   onDraftChange: (draft: ReservationDraft) => void
   tryStartSubmission: () => boolean
@@ -31,7 +31,7 @@ type AvailabilityResponse =
   | { request: object; status: 'error'; message: string }
 
 export function ChargerAvailability({
-  draft, identityReady, now, submitting, locked, chargers: { list: chargerList, retry: retryChargers },
+  draft, identityReady, now, submitting, locked, chargers,
   revision, onDraftChange, tryStartSubmission, onFinishSubmission, onCreated, onReservationsChanged,
 }: ChargerAvailabilityProps) {
   const [selectedId, setSelectedId] = useState<number>()
@@ -40,7 +40,6 @@ export function ChargerAvailability({
   const today = getLondonDate(now)
   const day = useMemo(() => getLondonDay(draft.date), [draft.date])
   const slots = useMemo(() => day ? getDaySlots(day) : [], [day])
-  const chargers = chargerList.status === 'ready' ? chargerList.chargers : []
   const charger = chargers.find(({ id }) => id === selectedId) ?? chargers[0]
   const chargerId = charger?.id
   const request = useMemo(() => chargerId === undefined || !day ? undefined : {
@@ -90,14 +89,7 @@ export function ChargerAvailability({
         <h2 id="availability-title">Charger availability</h2>
         <p>Find a start time and review the full charging period before booking.</p>
       </div>
-      {chargerList.status === 'loading' && <p className="panel-placeholder" role="status">Loading chargers…</p>}
-      {chargerList.status === 'error' && (
-        <div className="panel-placeholder booking-error">
-          <p role="alert">{chargerList.message}</p>
-          <button type="button" className="booking-secondary" onClick={retryChargers}>Retry chargers</button>
-        </div>
-      )}
-      {chargerList.status === 'ready' && !charger && (
+      {!charger && (
         <p className="panel-placeholder" role="status">No chargers are available to book.</p>
       )}
       {draft.recommendation === 'past' && (

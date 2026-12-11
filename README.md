@@ -125,7 +125,7 @@ The daily forecast reports both available and expected interval counts. A partia
 
 **238 backend tests** cover business rules, HTTP contracts, Flyway migrations, constraints and concurrent reservations. PostgreSQL integration tests use a disposable PostgreSQL 18.7 Testcontainer with an isolated configuration and a fixed clock. Energy integration tests use controlled responses. The suite does not require Neon or the live Carbon Intensity API.
 
-**42 frontend tests** cover time and overlap logic, API response validation, anonymous identity, and user flows such as taking a recommendation, booking a slot, recovering from an uncertain write, and cancelling. The tests use a fixed clock where needed and stub `fetch`. They run without the deployed services.
+**45 frontend tests** cover time and overlap logic, API response validation, anonymous identity, cold start recovery, and user flows such as taking a recommendation, booking a slot, recovering from an uncertain write, and cancelling. The tests use a fixed clock where needed and stub `fetch`. They run without the deployed services.
 
 The suites prioritize booking conflicts, reservation ownership, and time boundaries because errors there can let a user book the wrong slot or affect another user's reservation.
 
@@ -142,7 +142,7 @@ The suites prioritize booking conflicts, reservation ownership, and time boundar
 
 ## Known limitations
 
-- The [Render Free service](https://render.com/docs/free#spinning-down-on-idle) goes idle after 15 minutes without inbound traffic. The first call after idle can take longer or need a retry.
+- The [Render Free service](https://render.com/docs/free#spinning-down-on-idle) goes idle after 15 minutes without inbound traffic. While it wakes up, the frontend shows a connection message and checks the same-origin `GET /api/chargers` before opening the dashboard. It makes up to 10 attempts in about 100 seconds, including time spent waiting for responses. The dashboard opens automatically when a valid charger list arrives. If the limit is reached, **Try again** starts a fresh cycle.
 - Recommendations depend on forecast coverage and optimize forecast clean-energy share. Charger availability is checked separately, and the app does not control physical charging.
 - Reservation ownership follows the browser cookie. Clearing or losing it, changing browsers, or switching devices can leave existing reservations inaccessible. There is no account recovery or cross-device synchronization.
 - A network failure during a write can leave the outcome uncertain. The app refreshes the relevant data and avoids automatically replaying writes.

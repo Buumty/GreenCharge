@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import '@testing-library/jest-dom/vitest'
-import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { StrictMode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -30,6 +30,7 @@ function mockBackend(initialReservations: ReservationResponse[] = []) {
   const backend = {
     reservations,
     requests,
+    chargers: (): Response | Promise<Response> => Response.json([{ id: 17, name: 'Riverside North' }]),
     forecast: () => Response.json(forecast),
     create: (request: CreateReservationRequest): Response | Promise<Response> => {
       const { startAt, durationHours } = request
@@ -60,7 +61,7 @@ function mockBackend(initialReservations: ReservationResponse[] = []) {
         const to = new Date(Date.parse(startAt) + durationHours * 3_600_000).toISOString()
         return Response.json({ from: startAt, to, durationHours, cleanEnergyPercentage: 65 })
       }
-      if (path === '/api/chargers') return Response.json([{ id: 17, name: 'Riverside North' }])
+      if (path === '/api/chargers') return backend.chargers()
       if (path === '/api/chargers/17/reservations') {
         return Response.json(reservations.map(({ startAt, endAt }) => ({ startAt, endAt })))
       }
@@ -81,6 +82,7 @@ async function openDashboard() {
   const { default: App } = await import('../src/App')
   const user = userEvent.setup()
   render(<StrictMode><App /></StrictMode>)
+  await screen.findByRole('region', { name: 'Charger availability' })
   return user
 }
 
@@ -107,8 +109,85 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
+  vi.useRealTimers()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
+})
+
+describe('backend startup', () => {
+  it('waits for valid charger data and opens the dashboard automatically in StrictMode', async () => {
+    const { default: App } = await import('../src/App')
+    vi.useFakeTimers()
+    const backend = mockBackend()
+    const ready = backend.chargers
+    backend.chargers = vi.fn(ready)
+      .mockReturnValueOnce(problem(504, 'The upstream response timed out.'))
+      .mockReturnValueOnce(new Response('<html>Starting service</html>', { headers: { 'Content-Type': 'text/html' } }))
+      .mockReturnValueOnce(Response.json({ status: 'starting' }))
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+
+    render(<StrictMode><App /></StrictMode>)
+    expect(screen.getByRole('status')).toHaveTextContent('We’ll retry automatically')
+
+    await act(() => vi.advanceTimersByTimeAsync(39_999))
+    expect(backend.requests.map(({ method, path }) => [method, path]))
+      .toEqual(Array.from({ length: 4 }, () => ['GET', '/api/chargers']))
+    expect(screen.queryByRole('region', { name: 'UK energy forecast' })).not.toBeInTheDocument()
+    expect(fetch).toHaveBeenNthCalledWith(1, '/api/chargers', expect.objectContaining({
+      method: 'GET', credentials: 'same-origin', signal: expect.any(AbortSignal),
+    }))
+
+    await act(() => vi.advanceTimersByTimeAsync(1))
+    expect(screen.getByRole('option', { name: 'Riverside North' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'UK energy forecast' })).toBeInTheDocument()
+    await act(() => vi.advanceTimersByTimeAsync(100_000))
+    expect(backend.chargers).toHaveBeenCalledTimes(5)
+    expect(backend.requests.filter(({ path }) => path === '/api/reservations')).toEqual([
+      { method: 'GET', path: '/api/reservations' },
+    ])
+    expect(backend.requests.every(({ method }) => method === 'GET')).toBe(true)
+  })
+
+  it('aborts stalled probes, stops after the limit and starts a fresh cycle on manual retry', async () => {
+    const { default: App } = await import('../src/App')
+    vi.useFakeTimers()
+    const backend = mockBackend()
+    const ready = backend.chargers
+    const stalled = deferredResponse()
+    backend.chargers = () => stalled.promise
+    render(<StrictMode><App /></StrictMode>)
+
+    await act(() => vi.advanceTimersByTimeAsync(100_000))
+    expect(backend.requests).toHaveLength(10)
+    expect(vi.mocked(fetch).mock.calls.every(([, options]) => options?.signal?.aborted)).toBe(true)
+    expect(screen.getByRole('alert')).toHaveTextContent('taking too long')
+    await act(async () => stalled.resolve(Response.json([{ id: 99, name: 'Stale charger' }])))
+    await act(() => vi.advanceTimersByTimeAsync(100_000))
+    expect(backend.requests).toHaveLength(10)
+    expect(screen.queryByRole('region', { name: 'Charger availability' })).not.toBeInTheDocument()
+
+    backend.chargers = ready
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(screen.getByRole('status')).toHaveTextContent('The server may be waking up')
+    await act(() => vi.advanceTimersByTimeAsync(0))
+    expect(screen.getByRole('option', { name: 'Riverside North' })).toBeInTheDocument()
+  })
+
+  it('aborts the active probe and clears the retry timer on unmount', async () => {
+    const { default: App } = await import('../src/App')
+    vi.useFakeTimers()
+    const backend = mockBackend()
+    backend.chargers = () => deferredResponse().promise
+    const { unmount } = render(<StrictMode><App /></StrictMode>)
+
+    await act(() => vi.advanceTimersByTimeAsync(0))
+    const signal = vi.mocked(fetch).mock.calls[0][1]?.signal
+    expect(signal?.aborted).toBe(false)
+    unmount()
+    expect(signal?.aborted).toBe(true)
+    await act(() => vi.advanceTimersByTimeAsync(100_000))
+    expect(backend.requests).toHaveLength(1)
+  })
 })
 
 describe('energy forecast and recommendation', () => {
